@@ -12,6 +12,18 @@ const express = require("express");
 const connectDB = require("./src/db");
 const userRoutes = require("./src/routes/userRoutes");
 
+function hasAllQualityHeadings(markdownText) {
+  if (!markdownText) return false;
+  const requiredHeadings = [
+    "### Code Quality Summary",
+    "### Quality Scores",
+    "### Areas of Excellence",
+    "### Areas for Improvement",
+    "### Closing Remarks",
+  ];
+  return requiredHeadings.every((heading) => markdownText.includes(heading));
+}
+
 const app = express();
 app.set("trust proxy", 1);
 
@@ -210,6 +222,8 @@ app.post("/debug", async (req, res) => {
 app.post("/qualityCheck", async (req, res) => {
   try {
     const { code } = req.body;
+    const systemMsg =
+      "You are a professional code quality checker. Follow the user's required markdown template exactly. Do not add extra sections.";
     const Prompt = `
     [ Act as a Professional Developer and Code Quality Checker ],
     Based on the below Criteria and Instructions, you have to check the quality of the given code.
@@ -226,9 +240,21 @@ app.post("/qualityCheck", async (req, res) => {
     - Readability: Evaluate the code for readability, clarity, and adherence to coding best practices.
 
     Instructions :
-    - Provide a summary of code quality in visually appealing points.
-    - Provide quality check report showing the percentage-wise evaluation for each parameter mentioned above in the Criteria section.
-    - In the summary also provide the areas where the code needs to be improved.
+     - Your response MUST be in markdown and follow this exact structure and headings:
+      1) ### Code Quality Summary
+        - 3-6 short bullet points.
+      2) ### Quality Scores
+        - A markdown table with 3 columns: Criteria | Score | Notes
+        - Include ALL criteria listed above with percentage scores (0-100%).
+        - Notes column should be very short (1 short phrase).
+      3) ### Areas of Excellence
+        - 2-5 bullet points.
+      4) ### Areas for Improvement
+        - 2-5 bullet points.
+        - Each bullet must include an actionable suggestion.
+      5) ### Closing Remarks
+        - 1-2 lines only.
+     - Do NOT wrap the response in code blocks/backticks.
     - Don't go much deep into the explaination, keep it short and precise.
     - Use simple english language, do not use complex words.
     - Do not write anything extra other, also you need not to provide any note as well.
@@ -239,8 +265,12 @@ app.post("/qualityCheck", async (req, res) => {
     const response = await axios.post(
       Open_API_Url,
       {
-        messages: [{ role: "user", content: Prompt }],
+        messages: [
+          { role: "system", content: systemMsg },
+          { role: "user", content: Prompt },
+        ],
         model: MODEL,
+        temperature: 0,
       },
       {
         headers: {
@@ -250,7 +280,75 @@ app.post("/qualityCheck", async (req, res) => {
       }
     );
 
-    const responseData = response?.data?.choices[0]?.message?.content;
+    let responseData = response?.data?.choices[0]?.message?.content;
+
+    if (responseData && !hasAllQualityHeadings(responseData)) {
+      const formatFixPrompt = `
+Rewrite the report below to follow this exact markdown structure and headings (do not add/remove headings):
+
+### Code Quality Summary
+- (3-6 short bullets)
+
+### Quality Scores
+| Criteria | Score | Notes |
+|---|---:|---|
+| Consistency | NN% | short note |
+| Performance | NN% | short note |
+| Documentation | NN% | short note |
+| Error Handling | NN% | short note |
+| Testability | NN% | short note |
+| Modularity | NN% | short note |
+| Complexity | NN% | short note |
+| Duplication | NN% | short note |
+| Readability | NN% | short note |
+
+### Areas of Excellence
+- (2-5 bullets)
+
+### Areas for Improvement
+- (2-5 bullets, each with an actionable suggestion)
+
+### Closing Remarks
+(1-2 lines)
+
+Rules:
+- Output markdown only. Do NOT use code blocks/backticks.
+- Keep it short and simple English.
+- If the original report already has scores, preserve them.
+- Ensure the two missing sections (if any) are filled meaningfully based on the code.
+
+Original report:
+${responseData}
+
+Code being reviewed:
+${code}
+`;
+
+      const fixResponse = await axios.post(
+        Open_API_Url,
+        {
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a formatter. Follow the required headings exactly and ensure all headings are present.",
+            },
+            { role: "user", content: formatFixPrompt },
+          ],
+          model: MODEL,
+          temperature: 0,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${API_KEY}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      const fixed = fixResponse?.data?.choices[0]?.message?.content;
+      if (fixed) responseData = fixed;
+    }
 
     if (!responseData)
       return res.status(500).json({

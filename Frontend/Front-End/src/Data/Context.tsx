@@ -223,7 +223,7 @@ const Reducer = (state = initVal, { type, payload }: any) => {
 };
 
 // Local Storage Key
-export const CODEWIZARD_KEY = "CODEWIZARD_KEY";
+export const CodeAix_KEY = "CodeAix_KEY";
 
 // Action Types
 export const SUCCESS = "SUCCESS";

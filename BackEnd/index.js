@@ -1,8 +1,10 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 const PORT = process.env.PORT || 8080;
-const API_KEY = process.env.API_KEY || "Api Key not found!";
+const API_KEY = (process.env.API_KEY || "Api Key not found!").trim();
 const Open_API_Url =
-  process.env.Open_API_Url || "https://api.openai.com/v1/chat/completions";
+  process.env.OPEN_API_URL || "https://api.groq.com/openai/v1/chat/completions";
+const MODEL = process.env.MODEL || "openai/gpt-oss-120b";
 
 const cors = require("cors");
 const axios = require("axios");
@@ -11,9 +13,31 @@ const connectDB = require("./src/db");
 const userRoutes = require("./src/routes/userRoutes");
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.set("trust proxy", 1);
+
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.length === 0) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error("Not allowed by CORS"));
+    },
+  })
+);
+
+app.use(express.json({ limit: "1mb" }));
+
 connectDB();
+
+app.get("/health", (_, res) => {
+  res.status(200).json({ status: "ok" });
+});
 // HomeRoute
 app.get("/", async (_, res) => {
   try {
@@ -56,7 +80,7 @@ app.post("/run", async (req, res) => {
       Open_API_Url,
       {
         messages: [{ role: "user", content: Prompt }],
-        model: "gpt-3.5-turbo",
+        model: MODEL,
       },
       {
         headers: {
@@ -79,8 +103,9 @@ app.post("/run", async (req, res) => {
       response: responseData || "No valid response received!",
     });
   } catch (error) {
-    console.log("Run Code Request Error :-", error);
-    res.status(500).json({ message: "Run Code Error!", ...error });
+    const errDetail = error?.response?.data || error?.message || error;
+    console.log("Run Code Request Error :-", errDetail);
+    res.status(500).json({ message: "Something Went Wrong!", error: errDetail });
   }
 });
 
@@ -103,7 +128,7 @@ app.post("/convert", async (req, res) => {
       Open_API_Url,
       {
         messages: [{ role: "user", content: Prompt }],
-        model: "gpt-3.5-turbo",
+        model: MODEL,
       },
       {
         headers: {
@@ -126,8 +151,9 @@ app.post("/convert", async (req, res) => {
       response: responseData || "No valid response received!",
     });
   } catch (error) {
-    console.log("Convert Request Error :-", error);
-    res.status(500).json({ message: "Convert Request Error!", ...error });
+    const errDetail = error?.response?.data || error?.message || error;
+    console.log("Convert Request Error :-", errDetail);
+    res.status(500).json({ message: "Something Went Wrong!", error: errDetail });
   }
 });
 
@@ -151,7 +177,7 @@ app.post("/debug", async (req, res) => {
       Open_API_Url,
       {
         messages: [{ role: "user", content: Prompt }],
-        model: "gpt-3.5-turbo",
+        model: MODEL,
       },
       {
         headers: {
@@ -174,8 +200,9 @@ app.post("/debug", async (req, res) => {
       response: responseData || "No valid response received!",
     });
   } catch (error) {
-    console.log("Debug Request Error :-", error);
-    res.status(500).json({ message: "Debug Request Error!" });
+    const errDetail = error?.response?.data || error?.message || error;
+    console.log("Debug Request Error :-", errDetail);
+    res.status(500).json({ message: "Something Went Wrong!", error: errDetail });
   }
 });
 
@@ -213,7 +240,7 @@ app.post("/qualityCheck", async (req, res) => {
       Open_API_Url,
       {
         messages: [{ role: "user", content: Prompt }],
-        model: "gpt-3.5-turbo",
+        model: MODEL,
       },
       {
         headers: {
@@ -236,8 +263,9 @@ app.post("/qualityCheck", async (req, res) => {
       response: responseData || "No valid response received!",
     });
   } catch (error) {
-    console.log("Quality Check Request Error :-", error);
-    res.status(500).json({ message: "Quality Check Request Error!" });
+    const errDetail = error?.response?.data || error?.message || error;
+    console.log("Quality Check Request Error :-", errDetail);
+    res.status(500).json({ message: "Something Went Wrong!", error: errDetail });
   }
 });
 

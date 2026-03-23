@@ -123,7 +123,7 @@ const Navbar = ({ isBelow480px, isBelow768px, isLoggedIn, setIsLoggedIn }: any) 
         >
           <Image src={Logo} />
           <Box ml={4}> {/* Add margin-left to create space */}
-            <Text fontFamily="var(--megrim)">CodeWizard</Text>
+            <Text fontFamily="var(--megrim)">CodeAix</Text>
             {isBelow480px && <Text css={css.SecondTitle}>AI Code Editor</Text>}
           </Box>
         </Box>

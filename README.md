@@ -1,5 +1,30 @@
 # Capstone Project
 
+## Deploying (recommended setup)
+
+This project is easiest to deploy as:
+
+- Frontend (Vite/React) on **Vercel**
+- Backend (Express) on **Render** or **Railway**
+
+### Backend deployment (Render/Railway)
+
+- Root directory: `BackEnd/`
+- Build command: `npm install`
+- Start command: `npm start`
+- Environment variables: copy keys from `BackEnd/.env.example` into the platform dashboard.
+- Health check endpoint: `GET /health`
+
+### Frontend deployment (Vercel)
+
+- Root directory: `Frontend/Front-End/`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variable:
+    - `VITE_API_URL` = your deployed backend URL (example: `https://your-backend.onrender.com`)
+
+Important: do **not** put any provider API keys in the frontend. Keep them only on the backend.
+
 ## Starting the Backend Server
 
 To start the backend server, follow these steps:
@@ -10,6 +35,12 @@ To start the backend server, follow these steps:
 
     ```sh
     npm run server
+    ```
+
+    For production (deployment), use:
+
+    ```sh
+    npm start
     ```
 
     This command will execute the `server` script defined in your `package.json` file.
@@ -52,3 +83,10 @@ To start the frontend server, follow these steps:
 5. Open your web browser and navigate to `http://localhost:5173/` to view the frontend application.
 
 6. To stop the development server, press `Ctrl + C` in the terminal.
+
+## Environment files
+
+- Backend example: `BackEnd/.env.example`
+- Frontend example: `Frontend/Front-End/.env.example`
+
+Do not commit real `.env` files to git. Rotate any API keys/tokens that were previously shared.

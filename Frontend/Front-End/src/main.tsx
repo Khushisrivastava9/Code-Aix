@@ -1,7 +1,7 @@
 import "./index.css";
-import App from "./App.tsx";
+import App from "./App";
 import Theme from "./Styles/Theme";
-import ContextProvider from "./Data/Context.tsx";
+import ContextProvider from "./Data/Context";
 
 import ReactDOM from "react-dom/client";
 import { ChakraProvider } from "@chakra-ui/react";

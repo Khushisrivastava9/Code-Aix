@@ -12,7 +12,7 @@ This project is easiest to deploy as:
 - Root directory: `BackEnd/`
 - Build command: `npm install`
 - Start command: `npm start`
-- Environment variables: copy keys from `BackEnd/.env.example` into the platform dashboard.
+- Environment variables: copy keys from `BackEnd/.env.example` into the platform dashboard. Required keys include `MONGO_URI`, `JWT_SECRET`, `API_KEY`, `EMAIL`, and `EMAIL_PASSWORD`.
 - Health check endpoint: `GET /health`
 
 ### Frontend deployment (Vercel)
@@ -88,5 +88,12 @@ To start the frontend server, follow these steps:
 
 - Backend example: `BackEnd/.env.example`
 - Frontend example: `Frontend/Front-End/.env.example`
+
+Make sure to set the following minimum backend env vars before deploying:
+- `MONGO_URI` — MongoDB connection string
+- `JWT_SECRET` — JWT signing secret
+- `API_KEY` — provider key used for AI endpoints
+- `EMAIL` and `EMAIL_PASSWORD` — optional but required for email features
+- `FRONTEND_URL` — frontend origin for email links/CORS
 
 Do not commit real `.env` files to git. Rotate any API keys/tokens that were previously shared.

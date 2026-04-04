@@ -2,18 +2,6 @@ import { createContext, useReducer } from "react";
 
 export const Context = createContext<any>(null);
 
-const ContextProvider = ({ children }: any) => {
-  const [states, dispatch] = useReducer(Reducer, initVal);
-
-  return (
-    <Context.Provider value={{ ...states, dispatch }}>
-      {children}
-    </Context.Provider>
-  );
-};
-
-export default ContextProvider;
-
 const initVal: any = {
   RunCodeLoading: false,
   DebugLoading: false,
@@ -217,10 +205,22 @@ const Reducer = (state = initVal, { type, payload }: any) => {
     }
 
     default: {
-      return initVal;
+      return state;
     }
   }
 };
+
+const ContextProvider = ({ children }: any) => {
+  const [states, dispatch] = useReducer(Reducer, initVal);
+
+  return (
+    <Context.Provider value={{ ...states, dispatch }}>
+      {children}
+    </Context.Provider>
+  );
+};
+
+export default ContextProvider;
 
 // Local Storage Key
 export const CodeAix_KEY = "CodeAix_KEY";

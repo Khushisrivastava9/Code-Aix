@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Box, Button, FormControl, FormLabel, Input, Heading, Center, Text } from "@chakra-ui/react";
 import { useNavigate, Link } from "react-router-dom";
+import api from "../Data/api";
 
 const Signup: React.FC<{ setIsLoggedIn: (isLoggedIn: boolean) => void, setUserName: (name: string) => void, setUserEmail: (email: string) => void }> = ({ setIsLoggedIn, setUserName, setUserEmail }) => {
   const [name, setName] = useState("");
@@ -14,23 +15,8 @@ const Signup: React.FC<{ setIsLoggedIn: (isLoggedIn: boolean) => void, setUserNa
     e.preventDefault();
     setError(null); // Reset error state
     try {
-      const response = await fetch('http://localhost:8080/api/users/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ name, email, password }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        if (errorData.message === 'User already exists') {
-          alert("User already exists");
-        }
-        throw new Error(errorData.message || 'Signup failed');
-      }
-
-      const data = await response.json();
+      const res = await api.post(`/api/users/register`, { name, email, password });
+      const data = res.data;
       console.log("Signup successful:", data);
 
       // Set message to inform the user to check their email for verification
@@ -39,7 +25,8 @@ const Signup: React.FC<{ setIsLoggedIn: (isLoggedIn: boolean) => void, setUserNa
       setUserEmail(email);
     } catch (error: any) {
       console.error('Error during signup:', error);
-      setError(error.message);
+      const message = error?.response?.data?.message || error.message || 'Signup failed';
+      setError(message);
     }
   };
 

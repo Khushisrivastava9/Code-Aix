@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Box, Button, FormControl, FormLabel, Input, Heading, Center, Text } from "@chakra-ui/react";
 import { useNavigate, Link } from "react-router-dom";
+import api from "../Data/api";
 
 const Login: React.FC<{ setIsLoggedIn: (isLoggedIn: boolean) => void, setUserEmail: (email: string) => void }> = ({ setIsLoggedIn, setUserEmail }) => {
   const [email, setEmail] = useState("");
@@ -10,34 +11,24 @@ const Login: React.FC<{ setIsLoggedIn: (isLoggedIn: boolean) => void, setUserEma
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null); // Reset error state
+    setError(null);
     try {
-      const response = await fetch('http://localhost:8080/api/users/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        if (errorData.message === 'Invalid credentials') {
-          alert("Wrong email or password");
-        }
-        throw new Error(errorData.message || 'Login failed');
-      }
-
-      const data = await response.json();
+      const res = await api.post(`/api/users/login`, { email, password });
+      const data = res.data;
       console.log("Login successful:", data);
 
-      // After successful login, set login state and navigate to the codearea
+      try {
+        localStorage.setItem("isLoggedIn", "true");
+      } catch (e) {
+        console.warn("Unable to persist login state:", e);
+      }
       setIsLoggedIn(true);
       setUserEmail(email);
       navigate("/codearea");
     } catch (error: any) {
       console.error('Error during login:', error);
-      setError(error.message);
+      const message = error?.response?.data?.message || error.message || 'Login failed';
+      setError(message);
     }
   };
 

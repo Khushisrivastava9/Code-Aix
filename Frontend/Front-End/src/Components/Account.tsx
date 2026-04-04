@@ -1,12 +1,25 @@
 import React from "react";
 import { Box, Heading, Text, Center, Button } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
+import api from "../Data/api";
 
 const Account: React.FC<{ email: string, setIsLoggedIn: (isLoggedIn: boolean) => void }> = ({ email, setIsLoggedIn }) => {
   const navigate = useNavigate();
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     console.log("User signed out");
+    try {
+      await api.post("/api/users/logout");
+    } catch (e) {
+      console.warn("Error during backend logout:", e);
+    }
+
+    try {
+      localStorage.removeItem("isLoggedIn");
+    } catch (e) {
+      console.warn("Unable to clear login state from localStorage:", e);
+    }
+
     setIsLoggedIn(false);
     navigate("/");
   };

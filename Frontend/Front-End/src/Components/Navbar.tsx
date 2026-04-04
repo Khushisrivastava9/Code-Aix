@@ -322,11 +322,11 @@ const Navbar = ({ isBelow480px, isBelow768px, isLoggedIn, setIsLoggedIn }: any) 
                               {currentRepoName}
                             </Text>
                             {pathsArr.length > 0 &&
-                              pathsArr?.map(
-                                (pathItem: any, pathInd: number) => (
-                                  <>
-                                    /
-                                    <Text
+                                pathsArr?.map(
+                                  (pathItem: any, pathInd: number) => (
+                                    <Box as="span" key={pathItem?.name + pathInd}>
+                                      /
+                                      <Text
                                       onClick={(e: any) => {
                                         e.stopPropagation();
                                         if (
@@ -342,11 +342,10 @@ const Navbar = ({ isBelow480px, isBelow768px, isLoggedIn, setIsLoggedIn }: any) 
                                             ? "pointer"
                                             : "not-allowed",
                                       }}
-                                      key={pathItem?.name + pathInd}
                                     >
                                       {pathItem?.name || ""}
                                     </Text>
-                                  </>
+                                  </Box>
                                 )
                               )}
                           </Box>
@@ -396,7 +395,7 @@ const Navbar = ({ isBelow480px, isBelow768px, isLoggedIn, setIsLoggedIn }: any) 
                             {pathsArr.length > 0 &&
                               pathsArr?.map(
                                 (pathItem: any, pathInd: number) => (
-                                  <>
+                                  <Box as="span" key={pathItem?.name + pathInd}>
                                     /
                                     <Text
                                       onClick={(e: any) => {
@@ -414,11 +413,10 @@ const Navbar = ({ isBelow480px, isBelow768px, isLoggedIn, setIsLoggedIn }: any) 
                                             ? "pointer"
                                             : "not-allowed",
                                       }}
-                                      key={pathItem?.name + pathInd}
                                     >
                                       {pathItem?.name || ""}
                                     </Text>
-                                  </>
+                                  </Box>
                                 )
                               )}
                           </Box>

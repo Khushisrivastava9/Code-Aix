@@ -10,18 +10,8 @@ const ForgotPassword: React.FC = () => {
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await fetch('http://localhost:8080/api/users/forgot-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to send reset email');
-      }
-
+      const api = (await import("../Data/api")).default;
+      await api.post(`/api/users/forgot-password`, { email });
       setMessage("Password reset email sent. Please check your inbox.");
     } catch (error) {
       console.error('Error during forgot password:', error);

@@ -11,11 +11,11 @@ const VerifyEmail: React.FC = () => {
   useEffect(() => {
     const verifyEmail = async () => {
       try {
-        const response = await fetch(`http://localhost:8080/api/users/verify-email?token=${token}`);
-        const data = await response.json();
-        setMessage(data.message);
+        const api = await import("../Data/api");
+        const res = await api.default.get(`/api/users/verify-email?token=${token}`);
+        setMessage(res.data?.message || "");
       } catch (error) {
-        setMessage('Email verification failed');
+        setMessage("Email verification failed");
       }
     };
     verifyEmail();

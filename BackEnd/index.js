@@ -1,14 +1,33 @@
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
+
+const requiredEnvVars = ["MONGO_URI", "JWT_SECRET", "API_KEY", "EMAIL", "EMAIL_PASSWORD"];
+const missingEnv = requiredEnvVars.filter(
+  (name) => !process.env[name] || !String(process.env[name]).trim()
+);
+
+if (missingEnv.length) {
+  console.error(`Missing required environment variables: ${missingEnv.join(", ")}`);
+  process.exit(1);
+}
+
 const PORT = process.env.PORT || 8080;
-const API_KEY = (process.env.API_KEY || "Api Key not found!").trim();
+const API_KEY = String(process.env.API_KEY || "").trim();
+if (!API_KEY) {
+  console.error("API_KEY is required but was not provided.");
+  process.exit(1);
+}
+
 const Open_API_Url =
   process.env.OPEN_API_URL || "https://api.groq.com/openai/v1/chat/completions";
 const MODEL = process.env.MODEL || "openai/gpt-oss-120b";
 
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
+const rateLimit = require("express-rate-limit");
 const axios = require("axios");
 const express = require("express");
+const jwt = require("jsonwebtoken");
 const connectDB = require("./src/db");
 const userRoutes = require("./src/routes/userRoutes");
 
@@ -36,16 +55,43 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (allowedOrigins.length === 0) return callback(null, true);
+      if (allowedOrigins.length === 0) {
+        if (process.env.NODE_ENV === "production")
+          return callback(new Error("CORS: FRONTEND_URL not configured"));
+        return callback(null, true);
+      }
       if (allowedOrigins.includes(origin)) return callback(null, true);
       return callback(new Error("Not allowed by CORS"));
     },
+    credentials: true,
   })
 );
 
+const llmLimiter = rateLimit({
+  windowMs: 60 * 1000, 
+  max: 6, 
+  message: { message: "Too many requests from this IP, please try again later." },
+});
+
 app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
 
 connectDB();
+function authenticate(req, res, next) {
+  const token = req.cookies && req.cookies.accessToken;
+
+  if (!token) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.userId = decoded.id;
+    return next();
+  } catch (err) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+}
 
 app.get("/health", (_, res) => {
   res.status(200).json({ status: "ok" });
@@ -62,10 +108,14 @@ app.get("/", async (_, res) => {
 // User Routes
 app.use("/api/users", userRoutes);
 
-// Run Code
-app.post("/run", async (req, res) => {
+// Run Code (protected, requires authenticated user)
+app.post("/run", llmLimiter, authenticate, async (req, res) => {
   try {
     const { code } = req.body;
+    // Basic validation
+    if (!code || typeof code !== "string" || code.trim().length <= 5 || code.length > 10000) {
+      return res.status(400).json({ message: "Invalid or missing code in request." });
+    }
     const Prompt = `
                 Consider you are code runtime environment, you have to compile and run the provided code by carefully and concisely following the instructions below :
                 
@@ -121,10 +171,16 @@ app.post("/run", async (req, res) => {
   }
 });
 
-// Convert Code
-app.post("/convert", async (req, res) => {
+// Convert Code (protected, requires authenticated user)
+app.post("/convert", llmLimiter, authenticate, async (req, res) => {
   try {
     const { code, language } = req.body;
+    if (!code || typeof code !== "string" || code.trim().length <= 5 || code.length > 10000) {
+      return res.status(400).json({ message: "Invalid or missing code in request." });
+    }
+    if (!language || typeof language !== "string") {
+      return res.status(400).json({ message: "Invalid or missing language in request." });
+    }
     const Prompt = `
     [ Act as a Professional Developer and Code Converter ],
     You have to convert the given code into the ${language} language as per the Instructions below.
@@ -169,10 +225,13 @@ app.post("/convert", async (req, res) => {
   }
 });
 
-// Debug Code
-app.post("/debug", async (req, res) => {
+// Debug Code (protected, requires authenticated user)
+app.post("/debug", llmLimiter, authenticate, async (req, res) => {
   try {
     const { code } = req.body;
+    if (!code || typeof code !== "string" || code.trim().length <= 5 || code.length > 10000) {
+      return res.status(400).json({ message: "Invalid or missing code in request." });
+    }
     const Prompt = `
     [ Act as a Professional Developer and Code Debugger ],
     You have to debug the given code as per the Instructions below.
@@ -218,10 +277,13 @@ app.post("/debug", async (req, res) => {
   }
 });
 
-// Check Code Quality
-app.post("/qualityCheck", async (req, res) => {
+// Check Code Quality (protected, requires authenticated user)
+app.post("/qualityCheck", llmLimiter, authenticate, async (req, res) => {
   try {
     const { code } = req.body;
+    if (!code || typeof code !== "string" || code.trim().length <= 5 || code.length > 10000) {
+      return res.status(400).json({ message: "Invalid or missing code in request." });
+    }
     const systemMsg =
       "You are a professional code quality checker. Follow the user's required markdown template exactly. Do not add extra sections.";
     const Prompt = `

@@ -22,6 +22,7 @@ import {
 } from "./Context";
 
 import axios from "axios";
+import api from "./api";
 
 // const githubConfig = {
 //   headers: {
@@ -48,11 +49,7 @@ export const RunCodeReq = async (
     });
   dispatch({ type: RUN_CODE_LOADING });
   try {
-    const RunCodeRes = await axios.post(
-      `${API_URL}/run`,
-      { code: codeInpVal },
-      { headers: { "Content-Type": "application/json" } }
-    );
+    const RunCodeRes = await api.post(`/run`, { code: codeInpVal });
 
     dispatch({
       type: SUCCESS,
@@ -93,11 +90,7 @@ export const DebugReq = async (
     });
   dispatch({ type: DEBUG_LOADING });
   try {
-    const DebugRes = await axios.post(
-      `${API_URL}/debug`,
-      { code: codeInpVal },
-      { headers: { "Content-Type": "application/json" } }
-    );
+    const DebugRes = await api.post(`/debug`, { code: codeInpVal });
     dispatch({
       type: SUCCESS,
       payload:
@@ -137,11 +130,7 @@ export const CheckQualityReq = async (
     });
   dispatch({ type: QUALITY_CHECK_LOADING });
   try {
-    const QualityCheckRes = await axios.post(
-      `${API_URL}/qualityCheck`,
-      { code: codeInpVal },
-      { headers: { "Content-Type": "application/json" } }
-    );
+    const QualityCheckRes = await api.post(`/qualityCheck`, { code: codeInpVal });
     dispatch({
       type: SUCCESS,
       payload:
@@ -182,11 +171,7 @@ export const ConvertReq = async (
     });
   dispatch({ type: CONVERT_LOADING });
   try {
-    const ConvertRes = await axios.post(
-      `${API_URL}/convert`,
-      { code: codeInpVal, language: selectedlanguage },
-      { headers: { "Content-Type": "application/json" } }
-    );
+    const ConvertRes = await api.post(`/convert`, { code: codeInpVal, language: selectedlanguage });
     dispatch({
       type: SUCCESS,
       payload:

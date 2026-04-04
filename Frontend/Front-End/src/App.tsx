@@ -9,14 +9,20 @@ import Login from "./Components/Login";
 import Account from "./Components/Account";
 import ForgotPassword from "./Components/ForgotPassword";
 import ResetPassword from "./Components/ResetPassword";
-import VerifyEmail from "./Components/VerifyEmail ";
+import VerifyEmail from "./Components/VerifyEmail";
 import PrivateRoute from "./Components/PrivateRoute";
 import { Box, useMediaQuery } from "@chakra-ui/react";
 
 function App() {
   const [isBelow480px] = useMediaQuery("(max-width: 480px)");
   const [isBelow768px] = useMediaQuery("(max-width: 768px)");
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("isLoggedIn") === "true";
+    } catch (e) {
+      return false;
+    }
+  });
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
 

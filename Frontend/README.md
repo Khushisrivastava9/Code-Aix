@@ -36,12 +36,29 @@
 3. Create `.env` file in the root directory and add :
 
 ```
-VITE_API_KEY = 𝘠𝘰𝘶𝘳_𝘎𝘰𝘰𝘨𝘭𝘦_𝘎𝘦𝘮𝘪𝘯𝘪_𝘈𝘱𝘪_𝘒𝘦𝘺
-GITHUB_TOKEN = 𝘠𝘰𝘶𝘳_𝘎𝘪𝘵𝘩𝘶𝘣_𝘈𝘤𝘤𝘦𝘴𝘴_𝘛𝘰𝘬𝘦𝘯
+VITE_API_URL=http://localhost:8080
+# Do NOT store provider API keys in the frontend. Keep provider API keys on the backend only.
 ```
 
 4. Install dependencies: **`npm install`**
 5. Start the front-end server: **`npm run dev`**
+
+## Important notes about authentication
+- The app uses HTTP-only cookies for authentication (set by the backend on login). The frontend does not store the JWT itself in localStorage — it only keeps a small `isLoggedIn` flag for UI state. Do not add provider API keys to the frontend.
+- When deploying the frontend, set `VITE_API_URL` to your backend base URL (e.g., `https://api.example.com`) and make sure CORS on the backend allows the frontend origin and supports credentials.
+
+## Environment file (example)
+- `VITE_API_URL=http://localhost:8080`
+
+## Building for production
+1. Ensure `VITE_API_URL` points to your deployed backend.
+2. Run:
+
+```bash
+npm run build
+```
+
+The build output is under `dist`. Serve that with your static host (Vercel, Netlify, etc.).
 
 <hr/>
 

@@ -4,6 +4,13 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
+const isProd = process.env.NODE_ENV === 'production';
+const cookieBaseOptions = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: isProd ? 'none' : 'lax',
+};
+
 const registerUser = async (req, res) => {
   const { name, email, password } = req.body;
   try {
@@ -68,8 +75,16 @@ const loginUser = async (req, res) => {
     if (!isMatch) {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
-    res.status(200).json({ token });
+
+    const accessToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '15m' });
+    const refreshToken = jwt.sign({ id: user._id, type: 'refresh' }, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    res
+      .cookie('accessToken', accessToken, { ...cookieBaseOptions, maxAge: 15 * 60 * 1000 })
+      .cookie('refreshToken', refreshToken, { ...cookieBaseOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+
+    
+    res.status(200).json({ token: accessToken });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }
@@ -83,7 +98,9 @@ const forgotPassword = async (req, res) => {
     }
 
     const resetToken = crypto.randomBytes(20).toString('hex');
-    user.resetPasswordToken = resetToken;
+    // Store only a hash of the token in DB for safety
+    const resetTokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
+    user.resetPasswordToken = resetTokenHash;
     user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
     await user.save();
 
@@ -95,7 +112,8 @@ const forgotPassword = async (req, res) => {
       },
     });
 
-    const resetUrl = `http://localhost:5173/reset/${resetToken}`;
+    const frontendBase = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const resetUrl = `${frontendBase.replace(/\/$/, '')}/reset/${resetToken}`;
 
     const mailOptions = {
       to: user.email,
@@ -124,8 +142,10 @@ const forgotPassword = async (req, res) => {
 const resetPassword = async (req, res) => {
   const { token, password } = req.body;
   try {
+    // Hash incoming token and compare against stored hash
+    const tokenHash = crypto.createHash('sha256').update(token || '').digest('hex');
     const user = await User.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: tokenHash,
       resetPasswordExpires: { $gt: Date.now() },
     });
 
@@ -144,4 +164,35 @@ const resetPassword = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, forgotPassword, resetPassword, verifyEmail };
+const refreshToken = async (req, res) => {
+  try {
+    const token = (req.cookies && req.cookies.refreshToken) || req.body?.refreshToken;
+    if (!token) {
+      return res.status(401).json({ message: 'Refresh token missing' });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!decoded || decoded.type !== 'refresh') {
+      return res.status(401).json({ message: 'Invalid refresh token' });
+    }
+
+    const newAccessToken = jwt.sign({ id: decoded.id }, process.env.JWT_SECRET, { expiresIn: '15m' });
+
+    res
+      .cookie('accessToken', newAccessToken, { ...cookieBaseOptions, maxAge: 15 * 60 * 1000 })
+      .status(200)
+      .json({ token: newAccessToken });
+  } catch (error) {
+    return res.status(401).json({ message: 'Could not refresh token' });
+  }
+};
+const logout = (req, res) => {
+  // Clear auth cookies on logout; keep options consistent with how they were set
+  res
+    .clearCookie('accessToken', cookieBaseOptions)
+    .clearCookie('refreshToken', cookieBaseOptions)
+    .status(200)
+    .json({ message: 'Logged out successfully' });
+};
+
+module.exports = { registerUser, loginUser, forgotPassword, resetPassword, verifyEmail, refreshToken, logout };

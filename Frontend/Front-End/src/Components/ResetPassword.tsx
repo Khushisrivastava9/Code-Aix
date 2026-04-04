@@ -11,18 +11,8 @@ const ResetPassword: React.FC = () => {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await fetch('http://localhost:8080/api/users/reset-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ token, password }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to reset password');
-      }
-
+      const api = (await import("../Data/api")).default;
+      await api.post(`/api/users/reset-password`, { token, password });
       setMessage("Password has been reset. You can now log in with your new password.");
       navigate("/login");
     } catch (error) {

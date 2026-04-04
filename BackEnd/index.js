@@ -23,7 +23,6 @@ const Open_API_Url =
 const MODEL = process.env.MODEL || "openai/gpt-oss-120b";
 
 const cors = require("cors");
-const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const axios = require("axios");
 const express = require("express");
@@ -74,7 +73,24 @@ const llmLimiter = rateLimit({
 });
 
 app.use(express.json({ limit: "1mb" }));
-app.use(cookieParser());
+// Lightweight cookie parsing middleware (avoids external dependency)
+app.use((req, _res, next) => {
+  req.cookies = {};
+  const header = req.headers && req.headers.cookie;
+  if (!header) return next();
+  header.split(";").forEach((cookie) => {
+    const idx = cookie.indexOf("=");
+    if (idx === -1) return;
+    const name = cookie.slice(0, idx).trim();
+    const val = cookie.slice(idx + 1).trim();
+    try {
+      req.cookies[name] = decodeURIComponent(val);
+    } catch (e) {
+      req.cookies[name] = val;
+    }
+  });
+  next();
+});
 
 connectDB();
 function authenticate(req, res, next) {

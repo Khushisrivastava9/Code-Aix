@@ -115,7 +115,7 @@ app.get("/health", (_, res) => {
 // HomeRoute
 app.get("/", async (_, res) => {
   try {
-    res.status(200).json({ message: "Welcome to CodeWizard ✒️" });
+    res.status(200).json({ message: "Welcome to CodeAix ✒️" });
   } catch (error) {
     console.log("Home Route Error :-", error);
     res.status(500).json({ message: "HomeRoute Error❗", ...error });
